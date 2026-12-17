@@ -21,7 +21,7 @@ jobs:
         shell: pwsh
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Instalar MinGW-w64 (UCRT64)
         uses: msys2/setup-msys2@v2
