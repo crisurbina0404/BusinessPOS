@@ -2,6 +2,8 @@
 
 Punto de venta de escritorio para comercio general, **local-first** y pensado para Windows 10. Sin servidor, sin cuenta y sin internet: todo vive en el equipo.
 
+[![CI](https://github.com/crisurbina0404/BusinessPOS/actions/workflows/ci.yml/badge.svg)](https://github.com/crisurbina0404/BusinessPOS/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/crisurbina0404/BusinessPOS?display_name=tag)](https://github.com/crisurbina0404/BusinessPOS/releases/latest)
 ![Windows 10](https://img.shields.io/badge/Windows%2010-0078D6?logo=windows&logoColor=white)
 ![Rust](https://img.shields.io/badge/Rust-stable-000000?logo=rust&logoColor=white)
 ![Slint](https://img.shields.io/badge/Slint-1.19-1d4ed8)
@@ -70,7 +72,9 @@ cargo build --release        # binario optimizado
 
 ## Instalador
 
-Con [Inno Setup 6](https://jrsoftware.org/isinfo.php) instalado (`winget install -e --id JRSoftware.InnoSetup`):
+Descarga la última versión desde [GitHub Releases](https://github.com/crisurbina0404/BusinessPOS/releases/latest).
+
+Con [Inno Setup 6](https://jrsoftware.org/isinfo.php) instalado (`winget install -e --id JRSoftware.InnoSetup`) para generarlo localmente:
 
 ```
 cargo build --release
