@@ -1,0 +1,2814 @@
+import { ListView, Palette } from "std-widgets.slint";
+import "fonts/Inter-Regular.ttf";
+import "fonts/Inter-Medium.ttf";
+import "fonts/Inter-SemiBold.ttf";
+import "fonts/Inter-Bold.ttf";
+
+export struct ProductRow {
+    id: int,
+    name: string,
+    barcode: string,
+    price: string,
+    stock: int,
+    stock-label: string,
+    can-add: bool,
+    initial: string,
+    tone: int,
+}
+
+export struct CartRow {
+    product-id: int,
+    name: string,
+    quantity: int,
+    price-label: string,
+    line-total: string,
+    can-increase: bool,
+}
+
+export struct SaleRow {
+    number: string,
+    when: string,
+    method: string,
+    method-tone: int,
+    items: string,
+    total: string,
+}
+
+// Trazos SVG 24x24 (estilo contorno) para la navegación y los estados vacíos.
+global Icons {
+    in-out property <string> cart: "M 2.5 3.5 L 5.3 3.5 L 7.8 14.6 C 8 15.5 8.9 16.2 9.8 16.2 L 18.6 16.2 C 19.5 16.2 20.3 15.6 20.5 14.8 L 22 7.8 L 6 7.8 M 9 21 a 1 1 0 1 0 0 -2 a 1 1 0 1 0 0 2 Z M 19 21 a 1 1 0 1 0 0 -2 a 1 1 0 1 0 0 2 Z";
+    in-out property <string> package: "M 11 21.7 a 2 2 0 0 0 2 0 l 7 -4 a 2 2 0 0 0 1 -1.7 V 8 a 2 2 0 0 0 -1 -1.7 l -7 -4 a 2 2 0 0 0 -2 0 l -7 4 A 2 2 0 0 0 3 8 v 8 a 2 2 0 0 0 1 1.7 Z M 3.3 7 L 12 12 L 20.7 7 M 12 22 V 12 M 7.5 4.5 L 16.5 9.5";
+    in-out property <string> receipt: "M 5 2.5 L 19 2.5 L 19 21 L 16.5 19.5 L 14 21 L 12 19.5 L 10 21 L 7.5 19.5 L 5 21 Z M 9 8 L 15 8 M 9 12 L 15 12 M 9 16 L 13 16";
+    in-out property <string> sliders: "M 21 4 L 14 4 M 10 4 L 3 4 M 21 12 L 12 12 M 8 12 L 3 12 M 21 20 L 16 20 M 12 20 L 3 20 M 14 2 L 14 6 M 8 10 L 8 14 M 16 18 L 16 22";
+    in-out property <string> search: "M 11 4 a 7 7 0 1 0 0 14 a 7 7 0 0 0 0 -14 Z M 16.2 16.2 L 21 21";
+    in-out property <string> close: "M 6 6 L 18 18 M 18 6 L 6 18";
+}
+
+component Icon inherits Path {
+    in property <length> size: 20px;
+    in property <brush> icon-color: #64748b;
+
+    width: root.size;
+    height: root.size;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    fill: transparent;
+    stroke: root.icon-color;
+    stroke-width: 1.9px;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+}
+
+component IconBadge inherits Rectangle {
+    in property <string> commands;
+    in property <length> box: 52px;
+    in property <length> icon-size: 24px;
+    in property <brush> icon-color: #64748b;
+    in property <brush> fill-color: #f1f5f9;
+
+    width: root.box;
+    height: root.box;
+    border-radius: root.box / 2;
+    background: root.fill-color;
+
+    Icon {
+        x: (root.box - root.icon-size) / 2;
+        y: (root.box - root.icon-size) / 2;
+        size: root.icon-size;
+        commands: root.commands;
+        icon-color: root.icon-color;
+    }
+}
+
+component PosButton inherits Rectangle {
+    in property <string> label: "";
+    in property <bool> primary: false;
+    in property <bool> quiet: false;
+    in property <bool> selected: false;
+    in property <bool> dark: false;
+    in property <bool> enabled: true;
+    in property <length> label-size: 14px;
+    in property <int> label-weight: 600;
+    in property <length> corner: 8px;
+
+    callback clicked();
+
+    border-radius: root.corner;
+    border-width: 1px;
+    border-color: root.primary || root.selected
+        ? #1d4ed8
+        : root.dark || root.quiet
+            ? transparent
+            : touch.has-hover ? #cbd5e1 : #e2e8f0;
+    background: root.dark
+        ? (root.selected ? #1d4ed8 : touch.has-hover ? #ffffff14 : transparent)
+        : root.primary || root.selected
+            ? (touch.pressed ? #1e3a8a : touch.has-hover ? #1e40af : #1d4ed8)
+            : root.quiet
+                ? (touch.pressed ? #e2e8f0 : touch.has-hover ? #f1f5f9 : transparent)
+                : touch.pressed
+                    ? #f1f5f9
+                    : touch.has-hover ? #f8fafc : #ffffff;
+    opacity: root.enabled ? 1 : 0.45;
+    animate background { duration: 120ms; }
+    animate border-color { duration: 120ms; }
+    animate opacity { duration: 150ms; }
+
+    Text {
+        text: root.label;
+        color: root.primary || root.selected
+            ? #ffffff
+            : root.quiet
+                ? #64748b
+                : root.dark
+                    ? #cbd5e1
+                    : #1d4ed8;
+        font-family: "Inter";
+        font-size: root.label-size;
+        font-weight: root.label-weight;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+        overflow: elide;
+        max-lines: 1;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    focus := FocusScope {
+        width: 0px;
+        height: 0px;
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+// Campo de texto propio: el LineEdit nativo pinta el subrayado de foco con el
+// color de acento de Windows y rompe la identidad azul de la app.
+component PosInput inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder: "";
+    in property <length> font-size: 14px;
+    in property <bool> clearable: false;
+
+    callback edited(string);
+    callback accepted(string);
+
+    height: 40px;
+    border-radius: 8px;
+    background: #ffffff;
+    border-width: 1px;
+    border-color: field.has-focus ? #1d4ed8 : #cbd5e1;
+    animate border-color { duration: 120ms; }
+
+    field := TextInput {
+        x: 12px;
+        y: 1px;
+        width: parent.width - 24px - ((root.clearable && root.text != "") ? 26px : 0px);
+        height: parent.height - 2px;
+        text <=> root.text;
+        font-family: "Inter";
+        font-size: root.font-size;
+        color: #0f172a;
+        selection-background-color: #1d4ed8;
+        selection-foreground-color: #ffffff;
+        vertical-alignment: center;
+        single-line: true;
+        edited => {
+            root.edited(self.text);
+        }
+        accepted => {
+            root.accepted(self.text);
+        }
+    }
+
+    if (root.text == "" && root.placeholder != ""): Text {
+        x: 12px;
+        y: 1px;
+        width: parent.width - 24px;
+        height: parent.height - 2px;
+        text: root.placeholder;
+        color: #94a3b8;
+        font-family: "Inter";
+        font-size: root.font-size;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if (root.clearable && root.text != ""): Rectangle {
+        x: parent.width - 30px;
+        y: (parent.height - 22px) / 2;
+        width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        background: clear-touch.pressed ? #e2e8f0 : clear-touch.has-hover ? #f1f5f9 : transparent;
+
+        Icon {
+            x: 5px;
+            y: 5px;
+            size: 12px;
+            commands: Icons.close;
+            icon-color: #64748b;
+        }
+
+        clear-touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.text = "";
+                root.edited("");
+                field.focus();
+            }
+        }
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <string> label: "";
+    in property <string> short-label: "";
+    in property <string> icon: "";
+    in property <bool> selected: false;
+    in property <bool> compact: false;
+
+    callback clicked();
+
+    height: root.compact ? 54px : 42px;
+    border-radius: 10px;
+    background: root.selected ? #1d4ed8 : nav-touch.has-hover ? #ffffff14 : transparent;
+    animate background { duration: 120ms; }
+
+    nav-touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    if (!root.compact): HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+
+        Icon {
+            size: 19px;
+            commands: root.icon;
+            icon-color: root.selected ? #ffffff : nav-touch.has-hover ? #e2e8f0 : #94a3b8;
+        }
+
+        Text {
+            text: root.label;
+            color: root.selected ? #ffffff : nav-touch.has-hover ? #f1f5f9 : #cbd5e1;
+            font-family: "Inter";
+            font-size: 14px;
+            font-weight: root.selected ? 600 : 500;
+            horizontal-stretch: 1;
+            overflow: elide;
+            vertical-alignment: center;
+        }
+    }
+
+    if (root.compact): VerticalLayout {
+        width: 100%;
+        height: 100%;
+        padding-top: 9px;
+        cross-axis-alignment: center;
+        spacing: 4px;
+
+        Icon {
+            size: 19px;
+            commands: root.icon;
+            icon-color: root.selected ? #ffffff : nav-touch.has-hover ? #e2e8f0 : #94a3b8;
+        }
+
+        Text {
+            text: root.short-label;
+            color: root.selected ? #ffffff : nav-touch.has-hover ? #f1f5f9 : #94a3b8;
+            font-family: "Inter";
+            font-size: 9px;
+            font-weight: 500;
+            horizontal-alignment: center;
+            width: 100%;
+            overflow: elide;
+        }
+    }
+
+    focus := FocusScope {
+        width: 0px;
+        height: 0px;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == "\n") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+component ProductThumb inherits Rectangle {
+    in property <string> initial: "?";
+    in property <int> tone: 0;
+
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: root.tone == 0
+        ? #eff6ff
+        : root.tone == 1
+            ? #f1f5f9
+            : root.tone == 2
+                ? #e0e7ff
+                : root.tone == 3
+                    ? #e0f2fe
+                    : #ede9fe;
+
+    Text {
+        text: root.initial;
+        color: root.tone == 0
+            ? #1d4ed8
+            : root.tone == 1
+                ? #475569
+                : root.tone == 2
+                    ? #3730a3
+                    : root.tone == 3
+                        ? #0369a1
+                        : #5b21b6;
+        font-family: "Inter";
+        font-size: 17px;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+component MethodPill inherits Rectangle {
+    in property <string> label: "";
+    in property <int> tone: 0;
+
+    width: 94px;
+    height: 24px;
+    border-radius: 6px;
+    background: root.tone == 0 ? #f1f5f9 : root.tone == 1 ? #eff6ff : #e0e7ff;
+
+    Text {
+        text: root.label;
+        color: root.tone == 0 ? #334155 : root.tone == 1 ? #1d4ed8 : #3730a3;
+        font-family: "Inter";
+        font-size: 11px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+        overflow: elide;
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "BusinessPOS";
+    icon: @image-url("../assets/app-icon.png");
+    preferred-width: 1320px;
+    preferred-height: 690px;
+    min-width: 960px;
+    min-height: 620px;
+    background: #f6f7f9;
+
+    // La app es siempre clara: anula el modo oscuro de Windows para los widgets.
+    init => {
+        Palette.color-scheme = ColorScheme.light;
+    }
+
+    // Con menos de 1180px la barra lateral se vuelve un riel de iconos.
+    property <bool> compact: self.width < 1180px;
+
+    in-out property <[ProductRow]> products;
+    in-out property <[ProductRow]> catalog;
+    in-out property <[CartRow]> cart;
+    in-out property <[SaleRow]> history;
+    in-out property <string> search-text: "";
+    in-out property <string> total-label: "0,00";
+    in-out property <string> item-count-label: "0 artículos";
+    in-out property <string> status-label: "Caja abierta";
+    in-out property <string> today-label: "0,00";
+    in-out property <string> today-tickets-label: "0";
+    in-out property <string> today-units-label: "0";
+    in-out property <string> today-caption: "Aún no hay ventas hoy";
+    in-out property <string> notice-label: "";
+    in-out property <string> version-label: "0.1.0";
+    in-out property <string> db-path-label: "";
+    in-out property <string> receipts-path-label: "";
+    in-out property <string> business-name: "";
+    in-out property <string> business-subtitle: "Caja local";
+    in-out property <string> catalog-subtitle: "";
+    in-out property <string> products-count-label: "0";
+    in-out property <bool> no-products: true;
+    in-out property <bool> no-catalog: true;
+    in-out property <bool> no-cart: true;
+    in-out property <bool> no-history: true;
+    in-out property <bool> can-checkout: false;
+    in-out property <int> current-tab: 0;
+
+    in-out property <string> settings-name: "";
+    in-out property <string> settings-notice: "";
+    in-out property <bool> settings-error: false;
+
+    in-out property <bool> show-payment: false;
+    in-out property <bool> show-success: false;
+    in-out property <bool> show-product-form: false;
+    in-out property <int> payment-id: 0;
+    in-out property <bool> is-cash: true;
+    in-out property <string> tendered-text: "";
+    in-out property <string> change-label: "0,00";
+    in-out property <bool> can-confirm: false;
+    in-out property <string> payment-error-label: "";
+
+    in-out property <string> success-title: "";
+    in-out property <string> success-detail: "";
+    in-out property <string> success-receipt: "";
+    in-out property <string> success-path-label: "";
+
+    in-out property <string> new-name: "";
+    in-out property <string> new-barcode: "";
+    in-out property <string> new-price: "";
+    in-out property <string> new-stock: "";
+    in-out property <string> product-form-error: "";
+
+    callback filter-changed(string);
+    callback add-product(int);
+    callback remove-cart-item(int);
+    callback change-quantity(int, int);
+    callback clear-cart();
+    callback open-payment();
+    callback select-payment(int);
+    callback set-tendered(string);
+    callback confirm-sale();
+    callback close-modals();
+    callback new-sale();
+    callback switch-tab(int);
+    callback open-product-form();
+    callback save-product(string, string, string, string);
+    callback close-product-form();
+    callback save-settings(string);
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        spacing: 0px;
+
+        // ---------------------------------------------------------------
+        // Barra lateral
+        // ---------------------------------------------------------------
+        Rectangle {
+            width: root.compact ? 78px : 216px;
+            height: 100%;
+            background: #0f172a;
+            clip: true;
+
+            // Formas decorativas azules, casi transparentes, al pie.
+            Rectangle {
+                x: -70px;
+                y: parent.height - 134px;
+                width: 196px;
+                height: 196px;
+                border-radius: 98px;
+                background: #1d4ed8;
+                opacity: 0.16;
+            }
+
+            Rectangle {
+                x: parent.width - 58px;
+                y: parent.height - 206px;
+                width: 112px;
+                height: 112px;
+                border-radius: 56px;
+                background: #3b82f6;
+                opacity: 0.12;
+            }
+
+            Rectangle {
+                x: parent.width - 64px;
+                y: parent.height - 42px;
+                width: 104px;
+                height: 20px;
+                border-radius: 10px;
+                background: #1d4ed8;
+                opacity: 0.24;
+            }
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding: root.compact ? 10px : 16px;
+                spacing: 0px;
+
+                if (!root.compact): HorizontalLayout {
+                    height: 34px;
+                    cross-axis-alignment: center;
+                    padding-left: 2px;
+
+                    Image {
+                        source: @image-url("../Logo/BusinessPOS-logo-horizontal-blanco.svg");
+                        width: 176px;
+                        height: 26px;
+                        image-fit: contain;
+                    }
+                }
+
+                if (root.compact): HorizontalLayout {
+                    height: 42px;
+                    alignment: center;
+
+                    Rectangle {
+                        width: 42px;
+                        height: 42px;
+                        border-radius: 11px;
+                        background: #ffffff;
+
+                        Image {
+                            x: 7px;
+                            y: 8px;
+                            width: 28px;
+                            height: 26px;
+                            source: @image-url("../Logo/BusinessPOS-isotipo.svg");
+                            image-fit: contain;
+                        }
+                    }
+                }
+
+                Rectangle {
+                    height: root.compact ? 16px : 24px;
+                    background: transparent;
+                }
+
+                VerticalLayout {
+                    spacing: 6px;
+
+                    NavItem {
+                        label: "Venta";
+                        short-label: "Venta";
+                        icon: Icons.cart;
+                        selected: root.current-tab == 0;
+                        compact: root.compact;
+                        clicked => {
+                            root.switch-tab(0);
+                        }
+                    }
+
+                    NavItem {
+                        label: "Productos";
+                        short-label: "Productos";
+                        icon: Icons.package;
+                        selected: root.current-tab == 1;
+                        compact: root.compact;
+                        clicked => {
+                            root.switch-tab(1);
+                        }
+                    }
+
+                    NavItem {
+                        label: "Historial";
+                        short-label: "Historial";
+                        icon: Icons.receipt;
+                        selected: root.current-tab == 2;
+                        compact: root.compact;
+                        clicked => {
+                            root.switch-tab(2);
+                        }
+                    }
+
+                    NavItem {
+                        label: "Configuración";
+                        short-label: "Ajustes";
+                        icon: Icons.sliders;
+                        selected: root.current-tab == 3;
+                        compact: root.compact;
+                        clicked => {
+                            root.switch-tab(3);
+                        }
+                    }
+                }
+
+                Rectangle {
+                    vertical-stretch: 1;
+                    background: transparent;
+                }
+
+                if (!root.compact): VerticalLayout {
+                    spacing: 8px;
+
+                    Text {
+                        text: root.business-subtitle;
+                        color: #e2e8f0;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        font-weight: 600;
+                        width: 100%;
+                        height: 17px;
+                        overflow: elide;
+                    }
+
+                    Rectangle {
+                        height: 30px;
+                        border-radius: 8px;
+                        background: #ffffff0d;
+                        border-width: 1px;
+                        border-color: #ffffff14;
+
+                        HorizontalLayout {
+                            width: 100%;
+                            height: 100%;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+
+                            Rectangle {
+                                width: 7px;
+                                height: 7px;
+                                border-radius: 4px;
+                                background: #60a5fa;
+                            }
+
+                            Text {
+                                text: "Sin conexión";
+                                color: #cbd5e1;
+                                font-family: "Inter";
+                                font-size: 11px;
+                                font-weight: 500;
+                                horizontal-stretch: 1;
+                                overflow: elide;
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "Versión " + root.version-label;
+                        color: #64748b;
+                        font-family: "Inter";
+                        font-size: 10px;
+                        width: 100%;
+                        height: 14px;
+                        overflow: elide;
+                    }
+                }
+
+                if (root.compact): VerticalLayout {
+                    spacing: 6px;
+                    cross-axis-alignment: center;
+
+                    Rectangle {
+                        width: 30px;
+                        height: 30px;
+                        border-radius: 8px;
+                        background: #ffffff0d;
+                        border-width: 1px;
+                        border-color: #ffffff14;
+
+                        Rectangle {
+                            x: 10px;
+                            y: 10px;
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: #60a5fa;
+                        }
+                    }
+
+                    Text {
+                        text: "v" + root.version-label;
+                        color: #64748b;
+                        font-family: "Inter";
+                        font-size: 10px;
+                        horizontal-alignment: center;
+                        width: 100%;
+                        height: 14px;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Área de trabajo
+        // ---------------------------------------------------------------
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 100%;
+            background: #f6f7f9;
+
+            VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding: root.compact ? 18px : 22px;
+                spacing: 0px;
+
+                // =========================================================
+                // Pestaña 0: Venta
+                // =========================================================
+                if (root.current-tab == 0): VerticalLayout {
+                    spacing: 14px;
+                    opacity: 0;
+                    animate opacity { duration: 140ms; }
+                    init => { self.opacity = 1; }
+
+                    HorizontalLayout {
+                        height: 40px;
+                        spacing: 12px;
+                        cross-axis-alignment: center;
+
+                        Text {
+                            text: "Venta";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 28px;
+                            font-weight: 700;
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+
+                        Rectangle {
+                            width: 7px;
+                            height: 7px;
+                            border-radius: 4px;
+                            background: #15803d;
+                        }
+
+                        Text {
+                            text: root.status-label;
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 13px;
+                            font-weight: 500;
+                            horizontal-alignment: end;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        height: 44px;
+                        spacing: 10px;
+
+                        PosInput {
+                            horizontal-stretch: 1;
+                            height: 44px;
+                            text <=> root.search-text;
+                            placeholder: "Escanea o escribe el nombre o código";
+                            font-size: 15px;
+                            clearable: true;
+                            edited(text) => {
+                                root.filter-changed(text);
+                            }
+                            accepted(text) => {
+                                root.filter-changed(text);
+                            }
+                        }
+
+                        PosButton {
+                            width: 146px;
+                            height: 44px;
+                            label: "Nuevo producto";
+                            label-size: 13px;
+                            clicked => {
+                                root.open-product-form();
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        vertical-stretch: 1;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        border-radius: 12px;
+                        clip: true;
+
+                        VerticalLayout {
+
+                            width: 100%;
+
+                            height: 100%;
+                            spacing: 0px;
+
+                            HorizontalLayout {
+                                height: 40px;
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                cross-axis-alignment: center;
+                                spacing: 10px;
+
+                                Text {
+                                    text: "Catálogo";
+                                    color: #475569;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    letter-spacing: 0.4px;
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                }
+
+                                Text {
+                                    text: "Toca un producto para agregarlo";
+                                    color: #94a3b8;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    horizontal-alignment: end;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                width: 100%;
+                                background: #eef2f6;
+                            }
+
+                            if (root.no-products): VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                spacing: 0px;
+
+                                Rectangle { vertical-stretch: 1; }
+
+                                IconBadge {
+                                    commands: Icons.search;
+                                    box: 48px;
+                                    icon-size: 21px;
+                                    icon-color: #64748b;
+                                }
+
+                                Rectangle { height: 12px; }
+
+                                Text {
+                                    text: "No hay productos para esta búsqueda";
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+
+                                Rectangle { height: 4px; }
+
+                                Text {
+                                    text: "Prueba con otro nombre o código de barras";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    horizontal-alignment: center;
+                                    width: 100%;
+                                    overflow: elide;
+                                }
+
+                                Rectangle { vertical-stretch: 1; }
+                            }
+
+                            if (!root.no-products): ListView {
+                                vertical-stretch: 1;
+                                width: 100%;
+
+                                for product[index] in root.products: Rectangle {
+                                    width: 100%;
+                                    height: 68px;
+                                    background: row-touch.has-hover ? #f8fafc : #ffffff;
+                                    animate background { duration: 100ms; }
+
+                                    row-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            root.add-product(product.id);
+                                        }
+                                    }
+
+                                    VerticalLayout {
+
+                                        width: 100%;
+
+                                        height: 100%;
+                                        spacing: 0px;
+
+                                        HorizontalLayout {
+                                            vertical-stretch: 1;
+                                            padding-left: 14px;
+                                            padding-right: 14px;
+                                            spacing: 12px;
+                                            cross-axis-alignment: center;
+
+                                            ProductThumb {
+                                                initial: product.initial;
+                                                tone: product.tone;
+                                            }
+
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: 1px;
+
+                                                Text {
+                                                    text: product.name;
+                                                    color: #0f172a;
+                                                    font-family: "Inter";
+                                                    font-size: 15px;
+                                                    font-weight: 600;
+                                                    width: 100%;
+                                                    height: 21px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                Text {
+                                                    text: product.barcode;
+                                                    color: #64748b;
+                                                    font-family: "Inter";
+                                                    font-size: 12px;
+                                                    width: 100%;
+                                                    height: 17px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            VerticalLayout {
+                                                width: 96px;
+                                                spacing: 1px;
+
+                                                Text {
+                                                    text: product.price;
+                                                    color: #0f172a;
+                                                    font-family: "Inter";
+                                                    font-size: 15px;
+                                                    font-weight: 700;
+                                                    horizontal-alignment: end;
+                                                    width: 100%;
+                                                    height: 21px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                Text {
+                                                    text: product.stock-label;
+                                                    color: product.stock <= 0 ? #dc2626 : #64748b;
+                                                    font-family: "Inter";
+                                                    font-size: 12px;
+                                                    horizontal-alignment: end;
+                                                    width: 100%;
+                                                    height: 17px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            PosButton {
+                                                width: 86px;
+                                                height: 34px;
+                                                label: "Agregar";
+                                                label-size: 13px;
+                                                enabled: product.can-add;
+                                                clicked => {
+                                                    root.add-product(product.id);
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            height: 1px;
+                                            width: 100%;
+                                            background: #eef2f6;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =========================================================
+                // Pestaña 1: Productos
+                // =========================================================
+                if (root.current-tab == 1): VerticalLayout {
+                    spacing: 14px;
+                    opacity: 0;
+                    animate opacity { duration: 140ms; }
+                    init => { self.opacity = 1; }
+
+                    HorizontalLayout {
+                        height: 52px;
+                        spacing: 12px;
+                        cross-axis-alignment: center;
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 2px;
+
+                            Text {
+                                text: "Productos";
+                                color: #0f172a;
+                                font-family: "Inter";
+                                font-size: 24px;
+                                font-weight: 700;
+                                height: 32px;
+                                width: 100%;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: root.catalog-subtitle;
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 13px;
+                                height: 18px;
+                                width: 100%;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        PosButton {
+                            width: 146px;
+                            height: 42px;
+                            label: "Nuevo producto";
+                            label-size: 13px;
+                            primary: true;
+                            clicked => {
+                                root.open-product-form();
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        vertical-stretch: 1;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        border-radius: 12px;
+                        clip: true;
+
+                        VerticalLayout {
+
+                            width: 100%;
+
+                            height: 100%;
+                            spacing: 0px;
+
+                            HorizontalLayout {
+                                height: 40px;
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                cross-axis-alignment: center;
+                                spacing: 10px;
+
+                                Text {
+                                    text: "Catálogo local";
+                                    color: #475569;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    letter-spacing: 0.4px;
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                }
+
+                                Text {
+                                    text: root.products-count-label + " en total";
+                                    color: #94a3b8;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    horizontal-alignment: end;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                width: 100%;
+                                background: #eef2f6;
+                            }
+
+                            if (root.no-catalog): VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                spacing: 0px;
+
+                                Rectangle { vertical-stretch: 1; }
+
+                                IconBadge {
+                                    commands: Icons.package;
+                                    box: 48px;
+                                    icon-size: 21px;
+                                    icon-color: #64748b;
+                                }
+
+                                Rectangle { height: 12px; }
+
+                                Text {
+                                    text: "Aún no hay productos";
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+
+                                Rectangle { height: 4px; }
+
+                                Text {
+                                    text: "Usa «Nuevo producto» para agregar el primero";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    horizontal-alignment: center;
+                                    width: 100%;
+                                    overflow: elide;
+                                }
+
+                                Rectangle { vertical-stretch: 1; }
+                            }
+
+                            if (!root.no-catalog): ListView {
+                                vertical-stretch: 1;
+                                width: 100%;
+
+                                for product[index] in root.catalog: Rectangle {
+                                    width: 100%;
+                                    height: 64px;
+                                    background: catalog-touch.has-hover ? #f8fafc : #ffffff;
+                                    animate background { duration: 100ms; }
+
+                                    catalog-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                    }
+
+                                    VerticalLayout {
+
+                                        width: 100%;
+
+                                        height: 100%;
+                                        spacing: 0px;
+
+                                        HorizontalLayout {
+                                            vertical-stretch: 1;
+                                            padding-left: 14px;
+                                            padding-right: 14px;
+                                            spacing: 12px;
+                                            cross-axis-alignment: center;
+
+                                            ProductThumb {
+                                                initial: product.initial;
+                                                tone: product.tone;
+                                            }
+
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: 1px;
+
+                                                Text {
+                                                    text: product.name;
+                                                    color: #0f172a;
+                                                    font-family: "Inter";
+                                                    font-size: 15px;
+                                                    font-weight: 600;
+                                                    width: 100%;
+                                                    height: 21px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                Text {
+                                                    text: product.barcode;
+                                                    color: #64748b;
+                                                    font-family: "Inter";
+                                                    font-size: 12px;
+                                                    width: 100%;
+                                                    height: 17px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            VerticalLayout {
+                                                width: 104px;
+                                                spacing: 1px;
+
+                                                Text {
+                                                    text: product.price;
+                                                    color: #0f172a;
+                                                    font-family: "Inter";
+                                                    font-size: 15px;
+                                                    font-weight: 700;
+                                                    horizontal-alignment: end;
+                                                    width: 100%;
+                                                    height: 21px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                Text {
+                                                    text: product.stock-label;
+                                                    color: product.stock <= 0 ? #dc2626 : #64748b;
+                                                    font-family: "Inter";
+                                                    font-size: 12px;
+                                                    horizontal-alignment: end;
+                                                    width: 100%;
+                                                    height: 17px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            height: 1px;
+                                            width: 100%;
+                                            background: #eef2f6;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =========================================================
+                // Pestaña 2: Historial
+                // =========================================================
+                if (root.current-tab == 2): VerticalLayout {
+                    spacing: 14px;
+                    opacity: 0;
+                    animate opacity { duration: 140ms; }
+                    init => { self.opacity = 1; }
+
+                    VerticalLayout {
+                        height: 52px;
+                        spacing: 2px;
+                        alignment: start;
+
+                        Text {
+                            text: "Historial de ventas";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 24px;
+                            font-weight: 700;
+                            height: 32px;
+                            width: 100%;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: "Últimos 100 tickets guardados en este equipo";
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 13px;
+                            height: 18px;
+                            width: 100%;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        vertical-stretch: 1;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        border-radius: 12px;
+                        clip: true;
+
+                        VerticalLayout {
+
+                            width: 100%;
+
+                            height: 100%;
+                            spacing: 0px;
+
+                            HorizontalLayout {
+                                height: 40px;
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                cross-axis-alignment: center;
+                                spacing: 10px;
+
+                                Text {
+                                    text: "Tickets recientes";
+                                    color: #475569;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 700;
+                                    letter-spacing: 0.4px;
+                                }
+
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                }
+
+                                Text {
+                                    text: "Más reciente primero";
+                                    color: #94a3b8;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    horizontal-alignment: end;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                width: 100%;
+                                background: #eef2f6;
+                            }
+
+                            if (root.no-history): VerticalLayout {
+                                vertical-stretch: 1;
+                                alignment: center;
+                                cross-axis-alignment: center;
+                                spacing: 0px;
+
+                                Rectangle { vertical-stretch: 1; }
+
+                                IconBadge {
+                                    commands: Icons.receipt;
+                                    box: 48px;
+                                    icon-size: 21px;
+                                    icon-color: #64748b;
+                                }
+
+                                Rectangle { height: 12px; }
+
+                                Text {
+                                    text: "Aún no hay ventas registradas";
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 15px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                }
+
+                                Rectangle { height: 4px; }
+
+                                Text {
+                                    text: "Los tickets que cobres aparecerán aquí";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    horizontal-alignment: center;
+                                    width: 100%;
+                                    overflow: elide;
+                                }
+
+                                Rectangle { vertical-stretch: 1; }
+                            }
+
+                            if (!root.no-history): ListView {
+                                vertical-stretch: 1;
+                                width: 100%;
+
+                                for sale[index] in root.history: Rectangle {
+                                    width: 100%;
+                                    height: 60px;
+                                    background: history-touch.has-hover ? #f8fafc : #ffffff;
+                                    animate background { duration: 100ms; }
+
+                                    history-touch := TouchArea {
+                                        mouse-cursor: pointer;
+                                    }
+
+                                    VerticalLayout {
+
+                                        width: 100%;
+
+                                        height: 100%;
+                                        spacing: 0px;
+
+                                        HorizontalLayout {
+                                            vertical-stretch: 1;
+                                            padding-left: 16px;
+                                            padding-right: 16px;
+                                            spacing: 10px;
+                                            cross-axis-alignment: center;
+
+                                            VerticalLayout {
+                                                horizontal-stretch: 1;
+                                                spacing: 1px;
+                                                alignment: start;
+
+                                                Text {
+                                                    text: sale.number;
+                                                    color: #0f172a;
+                                                    font-family: "Inter";
+                                                    font-size: 14px;
+                                                    font-weight: 600;
+                                                    width: 100%;
+                                                    height: 19px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+
+                                                Text {
+                                                    text: sale.when;
+                                                    color: #64748b;
+                                                    font-family: "Inter";
+                                                    font-size: 12px;
+                                                    width: 100%;
+                                                    height: 16px;
+                                                    overflow: elide;
+                                                    vertical-alignment: center;
+                                                }
+                                            }
+
+                                            MethodPill {
+                                                label: sale.method;
+                                                tone: sale.method-tone;
+                                            }
+
+                                            Text {
+                                                text: sale.items;
+                                                color: #64748b;
+                                                font-family: "Inter";
+                                                font-size: 12px;
+                                                horizontal-alignment: end;
+                                                vertical-alignment: center;
+                                                width: 88px;
+                                                overflow: elide;
+                                            }
+
+                                            Text {
+                                                text: sale.total;
+                                                color: #0f172a;
+                                                font-family: "Inter";
+                                                font-size: 14px;
+                                                font-weight: 700;
+                                                horizontal-alignment: end;
+                                                vertical-alignment: center;
+                                                width: 92px;
+                                                overflow: elide;
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            height: 1px;
+                                            width: 100%;
+                                            background: #eef2f6;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =========================================================
+                // Pestaña 3: Configuración
+                // =========================================================
+                if (root.current-tab == 3): VerticalLayout {
+                    alignment: start;
+                    spacing: 14px;
+                    opacity: 0;
+                    animate opacity { duration: 140ms; }
+                    init => { self.opacity = 1; }
+
+                    VerticalLayout {
+                        height: 52px;
+                        spacing: 2px;
+                        alignment: start;
+
+                        Text {
+                            text: "Configuración";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 24px;
+                            font-weight: 700;
+                            height: 32px;
+                            width: 100%;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: "Datos del negocio y almacenamiento local";
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 13px;
+                            height: 18px;
+                            width: 100%;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        border-radius: 12px;
+
+                        VerticalLayout {
+                            width: 100%;
+                            padding: 18px;
+                            spacing: 8px;
+
+                            Text {
+                                text: "Datos del negocio";
+                                color: #0f172a;
+                                font-family: "Inter";
+                                font-size: 15px;
+                                font-weight: 700;
+                                height: 22px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: "Nombre del negocio";
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            PosInput {
+                                width: 100%;
+                                height: 40px;
+                                text <=> root.settings-name;
+                                placeholder: "Ej. Bodega Central";
+                                font-size: 14px;
+                                accepted(text) => {
+                                    root.save-settings(text);
+                                }
+                            }
+
+                            Text {
+                                text: "Aparece en el encabezado de cada ticket.";
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                height: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            HorizontalLayout {
+                                height: 40px;
+                                spacing: 12px;
+                                cross-axis-alignment: center;
+
+                                PosButton {
+                                    width: 150px;
+                                    height: 40px;
+                                    label: "Guardar cambios";
+                                    label-size: 13px;
+                                    primary: true;
+                                    clicked => {
+                                        root.save-settings(root.settings-name);
+                                    }
+                                }
+
+                                Text {
+                                    text: root.settings-notice;
+                                    color: root.settings-error ? #dc2626 : #15803d;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 500;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        border-radius: 12px;
+
+                        VerticalLayout {
+                            width: 100%;
+                            padding: 18px;
+                            spacing: 8px;
+
+                            Text {
+                                text: "Almacenamiento local";
+                                color: #0f172a;
+                                font-family: "Inter";
+                                font-size: 15px;
+                                font-weight: 700;
+                                height: 22px;
+                                vertical-alignment: center;
+                            }
+
+                            HorizontalLayout {
+                                height: 24px;
+                                spacing: 12px;
+                                cross-axis-alignment: center;
+
+                                Text {
+                                    text: "Versión";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    width: 104px;
+                                }
+
+                                Text {
+                                    text: root.version-label;
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                            }
+
+                            HorizontalLayout {
+                                height: 24px;
+                                spacing: 12px;
+                                cross-axis-alignment: center;
+
+                                Text {
+                                    text: "Conexión";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    width: 104px;
+                                }
+
+                                Text {
+                                    text: "Sin conexión · modo local";
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Rectangle {
+                                height: 1px;
+                                width: 100%;
+                                background: #eef2f6;
+                            }
+
+                            VerticalLayout {
+                                spacing: 2px;
+                                alignment: start;
+
+                                Text {
+                                    text: "Base de datos";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    height: 15px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: root.db-path-label;
+                                    color: #475569;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    width: 100%;
+                                    height: 17px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: 2px;
+                                alignment: start;
+
+                                Text {
+                                    text: "Tickets";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    height: 15px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: root.receipts-path-label;
+                                    color: #475569;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    width: 100%;
+                                    height: 17px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------
+        // Riel derecho: carrito (Venta) o Resumen (resto de pestañas)
+        // ---------------------------------------------------------------
+        Rectangle {
+            width: root.compact ? 316px : 380px;
+            height: 100%;
+            background: #ffffff;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 1px;
+                height: 100%;
+                background: #e2e8f0;
+            }
+
+            if (root.current-tab == 0): VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding: 18px;
+                    spacing: 12px;
+                    opacity: 0;
+                    animate opacity { duration: 140ms; }
+                    init => { self.opacity = 1; }
+
+                    HorizontalLayout {
+                        height: 28px;
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+
+                        Text {
+                            text: "Carrito";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 20px;
+                            font-weight: 700;
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+
+                        Text {
+                            text: root.item-count-label;
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            font-weight: 600;
+                            horizontal-alignment: end;
+                            overflow: elide;
+                        }
+                    }
+
+                    if (root.no-cart): VerticalLayout {
+                        vertical-stretch: 1;
+                        alignment: center;
+                        cross-axis-alignment: center;
+                        spacing: 0px;
+
+                        Rectangle { vertical-stretch: 1; }
+
+                        IconBadge {
+                            commands: Icons.cart;
+                            box: 52px;
+                            icon-size: 23px;
+                            icon-color: #64748b;
+                        }
+
+                        Rectangle { height: 12px; }
+
+                        Text {
+                            text: "El carrito está vacío";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 14px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                        }
+
+                        Rectangle { height: 4px; }
+
+                        Text {
+                            text: "Busca un producto y pulsa Agregar";
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            width: 100%;
+                            overflow: elide;
+                        }
+
+                        Rectangle { vertical-stretch: 1; }
+                    }
+
+                    if (!root.no-cart): ListView {
+                        vertical-stretch: 1;
+                        horizontal-stretch: 1;
+
+                        for item[index] in root.cart: Rectangle {
+                            width: 100%;
+                            height: 82px;
+
+                            VerticalLayout {
+
+                                width: 100%;
+
+                                height: 100%;
+                                spacing: 0px;
+
+                                HorizontalLayout {
+                                    vertical-stretch: 1;
+                                    padding-left: 2px;
+                                    padding-right: 2px;
+                                    spacing: 8px;
+                                    cross-axis-alignment: center;
+
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 1px;
+                                        alignment: start;
+
+                                        Text {
+                                            text: item.name;
+                                            color: #0f172a;
+                                            font-family: "Inter";
+                                            font-size: 14px;
+                                            font-weight: 600;
+                                            width: 100%;
+                                            height: 19px;
+                                            overflow: elide;
+                                            vertical-alignment: center;
+                                        }
+
+                                        Text {
+                                            text: item.price-label;
+                                            color: #64748b;
+                                            font-family: "Inter";
+                                            font-size: 12px;
+                                            width: 100%;
+                                            height: 16px;
+                                            overflow: elide;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+
+                                    VerticalLayout {
+                                        width: 92px;
+
+                                        Text {
+                                            text: item.line-total;
+                                            color: #0f172a;
+                                            font-family: "Inter";
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            horizontal-alignment: end;
+                                            width: 100%;
+                                            height: 21px;
+                                            overflow: elide;
+                                            vertical-alignment: center;
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    height: 32px;
+                                    spacing: 6px;
+                                    cross-axis-alignment: center;
+
+                                    PosButton {
+                                        width: 32px;
+                                        height: 32px;
+                                        label: "−";
+                                        corner: 8px;
+                                        label-size: 18px;
+                                        label-weight: 700;
+                                        clicked => {
+                                            root.change-quantity(index, -1);
+                                        }
+                                    }
+
+                                    Text {
+                                        text: "\{item.quantity}";
+                                        color: #0f172a;
+                                        font-family: "Inter";
+                                        font-size: 14px;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        width: 28px;
+                                        height: 32px;
+                                    }
+
+                                    PosButton {
+                                        width: 32px;
+                                        height: 32px;
+                                        label: "+";
+                                        enabled: item.can-increase;
+                                        corner: 8px;
+                                        label-size: 18px;
+                                        clicked => {
+                                            root.change-quantity(index, 1);
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                    }
+
+                                    PosButton {
+                                        width: 56px;
+                                        height: 30px;
+                                        label: "Quitar";
+                                        quiet: true;
+                                        corner: 8px;
+                                        label-size: 12px;
+                                        clicked => {
+                                            root.remove-cart-item(index);
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    height: 1px;
+                                    width: 100%;
+                                    background: #eef2f6;
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        height: 100px;
+                        background: #1d4ed8;
+                        border-radius: 12px;
+
+                        VerticalLayout {
+                            width: 100%;
+                            height: 100%;
+                            padding: 14px;
+                            spacing: 2px;
+
+                            Text {
+                                text: "Total";
+                                color: #bfdbfe;
+                                font-family: "Inter";
+                                font-size: 11px;
+                                font-weight: 600;
+                                height: 15px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: root.total-label;
+                                color: #ffffff;
+                                font-family: "Inter";
+                                font-size: 30px;
+                                font-weight: 700;
+                                width: 100%;
+                                height: 38px;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: root.item-count-label;
+                                color: #bfdbfe;
+                                font-family: "Inter";
+                                font-size: 11px;
+                                height: 14px;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        height: 46px;
+                        spacing: 8px;
+
+                        PosButton {
+                            horizontal-stretch: 1;
+                            height: 46px;
+                            label: "Vaciar";
+                            quiet: true;
+                            enabled: !root.no-cart;
+                            clicked => {
+                                root.clear-cart();
+                            }
+                        }
+
+                        PosButton {
+                            horizontal-stretch: 2;
+                            height: 46px;
+                            label: "Cobrar";
+                            primary: true;
+                            enabled: root.can-checkout;
+                            clicked => {
+                                root.open-payment();
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: root.notice-label;
+                        color: #64748b;
+                        font-family: "Inter";
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        width: 100%;
+                        height: 32px;
+                        overflow: elide;
+                        max-lines: 2;
+                    }
+                }
+
+            if (root.current-tab != 0): VerticalLayout {
+                width: 100%;
+                height: 100%;
+                padding: 18px;
+                    spacing: 12px;
+                    opacity: 0;
+                    animate opacity { duration: 140ms; }
+                    init => { self.opacity = 1; }
+
+                    HorizontalLayout {
+                        height: 28px;
+                        cross-axis-alignment: center;
+                        spacing: 8px;
+
+                        Text {
+                            text: "Resumen";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 20px;
+                            font-weight: 700;
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+
+                        Text {
+                            text: "HOY";
+                            color: #94a3b8;
+                            font-family: "Inter";
+                            font-size: 10px;
+                            font-weight: 700;
+                            letter-spacing: 0.8px;
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        height: 116px;
+                        background: #eff6ff;
+                        border-width: 1px;
+                        border-color: #bfdbfe;
+                        border-radius: 12px;
+
+                        VerticalLayout {
+                            width: 100%;
+                            height: 100%;
+                            padding: 15px;
+                            spacing: 4px;
+
+                            Text {
+                                text: "Ventas de hoy";
+                                color: #475569;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: root.today-label;
+                                color: #1d4ed8;
+                                font-family: "Inter";
+                                font-size: 32px;
+                                font-weight: 700;
+                                width: 100%;
+                                height: 42px;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: root.today-caption;
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                width: 100%;
+                                height: 17px;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        height: 74px;
+                        spacing: 10px;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 74px;
+                            background: #ffffff;
+                            border-width: 1px;
+                            border-color: #e2e8f0;
+                            border-radius: 10px;
+
+                            VerticalLayout {
+                                width: 100%;
+                                height: 100%;
+                                padding: 12px;
+                                spacing: 2px;
+
+                                Text {
+                                    text: "Tickets";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    height: 15px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: root.today-tickets-label;
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 22px;
+                                    font-weight: 700;
+                                    height: 30px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 74px;
+                            background: #ffffff;
+                            border-width: 1px;
+                            border-color: #e2e8f0;
+                            border-radius: 10px;
+
+                            VerticalLayout {
+                                width: 100%;
+                                height: 100%;
+                                padding: 12px;
+                                spacing: 2px;
+
+                                Text {
+                                    text: "Artículos";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    height: 15px;
+                                    vertical-alignment: center;
+                                }
+
+                                Text {
+                                    text: root.today-units-label;
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 22px;
+                                    font-weight: 700;
+                                    height: 30px;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        background: #ffffff;
+                        border-width: 1px;
+                        border-color: #e2e8f0;
+                        border-radius: 10px;
+
+                        VerticalLayout {
+                            width: 100%;
+                            padding: 14px;
+                            spacing: 8px;
+
+                            HorizontalLayout {
+                                height: 22px;
+                                cross-axis-alignment: center;
+                                spacing: 8px;
+
+                                Rectangle {
+                                    width: 7px;
+                                    height: 7px;
+                                    border-radius: 4px;
+                                    background: #15803d;
+                                }
+
+                                Text {
+                                    text: root.status-label;
+                                    color: #0f172a;
+                                    font-family: "Inter";
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    horizontal-stretch: 1;
+                                    overflow: elide;
+                                }
+                            }
+
+                            Text {
+                                text: "Los tickets quedan guardados en este equipo, sin conexión a internet.";
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                wrap: word-wrap;
+                                width: 100%;
+                                height: 34px;
+                                overflow: elide;
+                                max-lines: 2;
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: transparent;
+                    }
+
+                    PosButton {
+                        width: 100%;
+                        height: 46px;
+                        label: "Volver a la venta";
+                        primary: true;
+                        clicked => {
+                            root.switch-tab(0);
+                        }
+                    }
+                }
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // Modal: cobrar venta
+    // -------------------------------------------------------------------
+    if (root.show-payment): Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #0f172a80;
+        opacity: 0;
+        animate opacity { duration: 160ms; }
+        init => { self.opacity = 1; }
+
+        // Absorbe los clics fuera de la tarjeta para que no lleguen a la interfaz de abajo.
+        TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        HorizontalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            cross-axis-alignment: center;
+
+            VerticalLayout {
+                alignment: center;
+                cross-axis-alignment: center;
+
+                Rectangle {
+                    width: 480px;
+                    height: 384px;
+                    background: #ffffff;
+                    border-width: 1px;
+                    border-color: #e2e8f0;
+                    border-radius: 14px;
+
+                    VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        padding: 22px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Cobrar venta";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 24px;
+                            font-weight: 700;
+                            height: 30px;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: root.total-label;
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 36px;
+                            font-weight: 700;
+                            width: 100%;
+                            height: 44px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: "Forma de pago";
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            font-weight: 600;
+                            height: 16px;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            height: 42px;
+                            spacing: 8px;
+
+                            PosButton {
+                                horizontal-stretch: 1;
+                                height: 42px;
+                                label: "Efectivo";
+                                selected: root.payment-id == 0;
+                                label-size: 13px;
+                                clicked => {
+                                    root.select-payment(0);
+                                }
+                            }
+
+                            PosButton {
+                                horizontal-stretch: 1;
+                                height: 42px;
+                                label: "Tarjeta";
+                                selected: root.payment-id == 1;
+                                label-size: 13px;
+                                clicked => {
+                                    root.select-payment(1);
+                                }
+                            }
+
+                            PosButton {
+                                horizontal-stretch: 1;
+                                height: 42px;
+                                label: "Transferencia";
+                                selected: root.payment-id == 2;
+                                label-size: 13px;
+                                clicked => {
+                                    root.select-payment(2);
+                                }
+                            }
+                        }
+
+                        if (root.is-cash): VerticalLayout {
+                            height: 84px;
+                            spacing: 4px;
+
+                            Text {
+                                text: "Monto recibido";
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            PosInput {
+                                width: 100%;
+                                height: 40px;
+                                text <=> root.tendered-text;
+                                placeholder: "0,00";
+                                font-size: 16px;
+                                edited(text) => {
+                                    root.set-tendered(text);
+                                }
+                                accepted(text) => {
+                                    root.confirm-sale();
+                                }
+                            }
+
+                            Text {
+                                text: "Cambio  " + root.change-label;
+                                color: #0f172a;
+                                font-family: "Inter";
+                                font-size: 14px;
+                                font-weight: 700;
+                                height: 20px;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        if (!root.is-cash): Text {
+                            text: "El cobro quedará registrado con esta forma de pago.";
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 13px;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            width: 100%;
+                            height: 84px;
+                        }
+
+                        Text {
+                            text: root.payment-error-label;
+                            color: #dc2626;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            height: 18px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            height: 44px;
+                            spacing: 10px;
+
+                            PosButton {
+                                width: 118px;
+                                height: 44px;
+                                label: "Cancelar";
+                                quiet: true;
+                                clicked => {
+                                    root.close-modals();
+                                }
+                            }
+
+                            PosButton {
+                                horizontal-stretch: 1;
+                                height: 44px;
+                                label: "Confirmar venta";
+                                primary: true;
+                                enabled: root.can-confirm;
+                                clicked => {
+                                    root.confirm-sale();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // Modal: venta registrada
+    // -------------------------------------------------------------------
+    if (root.show-success): Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #0f172a80;
+        opacity: 0;
+        animate opacity { duration: 160ms; }
+        init => { self.opacity = 1; }
+
+        // Absorbe los clics fuera de la tarjeta para que no lleguen a la interfaz de abajo.
+        TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        HorizontalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            cross-axis-alignment: center;
+
+            VerticalLayout {
+                alignment: center;
+                cross-axis-alignment: center;
+
+                Rectangle {
+                    width: 540px;
+                    height: 480px;
+                    background: #ffffff;
+                    border-width: 1px;
+                    border-color: #e2e8f0;
+                    border-radius: 14px;
+
+                    VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        padding: 22px;
+                        spacing: 10px;
+
+                        Text {
+                            text: root.success-title;
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 24px;
+                            font-weight: 700;
+                            width: 100%;
+                            height: 32px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: root.success-detail;
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 14px;
+                            width: 100%;
+                            height: 20px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        Text {
+                            text: root.success-path-label;
+                            color: #64748b;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            wrap: word-wrap;
+                            width: 100%;
+                            height: 34px;
+                            overflow: elide;
+                            max-lines: 2;
+                        }
+
+                        Rectangle {
+                            width: 100%;
+                            vertical-stretch: 1;
+                            background: #f6f7f9;
+                            border-width: 1px;
+                            border-color: #e2e8f0;
+                            border-radius: 10px;
+                            clip: true;
+
+                            VerticalLayout {
+                                padding: 14px;
+
+                                Text {
+                                    text: root.success-receipt;
+                                    color: #0f172a;
+                                    font-family: "Consolas";
+                                    font-size: 12px;
+                                    wrap: word-wrap;
+                                    width: 100%;
+                                    height: 100%;
+                                    overflow: elide;
+                                    max-lines: 14;
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 44px;
+                            spacing: 10px;
+
+                            PosButton {
+                                horizontal-stretch: 1;
+                                height: 44px;
+                                label: "Nueva venta";
+                                primary: true;
+                                clicked => {
+                                    root.new-sale();
+                                }
+                            }
+
+                            PosButton {
+                                width: 110px;
+                                height: 44px;
+                                label: "Cerrar";
+                                quiet: true;
+                                clicked => {
+                                    root.close-modals();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // -------------------------------------------------------------------
+    // Modal: nuevo producto
+    // -------------------------------------------------------------------
+    if (root.show-product-form): Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #0f172a80;
+        opacity: 0;
+        animate opacity { duration: 160ms; }
+        init => { self.opacity = 1; }
+
+        // Absorbe los clics fuera de la tarjeta para que no lleguen a la interfaz de abajo.
+        TouchArea {
+            width: 100%;
+            height: 100%;
+        }
+
+        HorizontalLayout {
+            width: 100%;
+            height: 100%;
+            alignment: center;
+            cross-axis-alignment: center;
+
+            VerticalLayout {
+                alignment: center;
+                cross-axis-alignment: center;
+
+                Rectangle {
+                    width: 540px;
+                    height: 374px;
+                    background: #ffffff;
+                    border-width: 1px;
+                    border-color: #e2e8f0;
+                    border-radius: 14px;
+
+                    VerticalLayout {
+                        width: 100%;
+                        height: 100%;
+                        padding: 22px;
+                        spacing: 10px;
+
+                        Text {
+                            text: "Nuevo producto";
+                            color: #0f172a;
+                            font-family: "Inter";
+                            font-size: 24px;
+                            font-weight: 700;
+                            height: 32px;
+                            vertical-alignment: center;
+                        }
+
+                        VerticalLayout {
+                            height: 60px;
+                            spacing: 4px;
+
+                            Text {
+                                text: "Nombre";
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            PosInput {
+                                width: 100%;
+                                height: 40px;
+                                text <=> root.new-name;
+                                placeholder: "Producto";
+                                font-size: 14px;
+                            }
+                        }
+
+                        VerticalLayout {
+                            height: 60px;
+                            spacing: 4px;
+
+                            Text {
+                                text: "Código de barras";
+                                color: #64748b;
+                                font-family: "Inter";
+                                font-size: 12px;
+                                font-weight: 600;
+                                height: 16px;
+                                vertical-alignment: center;
+                            }
+
+                            PosInput {
+                                width: 100%;
+                                height: 40px;
+                                text <=> root.new-barcode;
+                                placeholder: "Escanea o escribe el código";
+                                font-size: 14px;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 60px;
+                            spacing: 10px;
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                height: 60px;
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Precio";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    height: 16px;
+                                    vertical-alignment: center;
+                                }
+
+                                PosInput {
+                                    width: 100%;
+                                    height: 40px;
+                                    text <=> root.new-price;
+                                    placeholder: "0,00";
+                                    font-size: 14px;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                height: 60px;
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Stock";
+                                    color: #64748b;
+                                    font-family: "Inter";
+                                    font-size: 12px;
+                                    font-weight: 600;
+                                    height: 16px;
+                                    vertical-alignment: center;
+                                }
+
+                                PosInput {
+                                    width: 100%;
+                                    height: 40px;
+                                    text <=> root.new-stock;
+                                    placeholder: "0";
+                                    font-size: 14px;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: root.product-form-error;
+                            color: #dc2626;
+                            font-family: "Inter";
+                            font-size: 12px;
+                            height: 18px;
+                            overflow: elide;
+                            vertical-alignment: center;
+                        }
+
+                        HorizontalLayout {
+                            height: 44px;
+                            spacing: 10px;
+
+                            PosButton {
+                                width: 118px;
+                                height: 44px;
+                                label: "Cancelar";
+                                quiet: true;
+                                clicked => {
+                                    root.close-product-form();
+                                }
+                            }
+
+                            PosButton {
+                                horizontal-stretch: 1;
+                                height: 44px;
+                                label: "Guardar producto";
+                                primary: true;
+                                clicked => {
+                                    root.save-product(root.new-name, root.new-barcode, root.new-price, root.new-stock);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

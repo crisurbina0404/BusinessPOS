@@ -1,0 +1,29 @@
+[package]
+name = "businesspos"
+version = "0.1.0"
+edition = "2021"
+description = "Local-first point of sale for general commerce on Windows 10"
+authors = ["BusinessPOS"]
+license = "MIT"
+publish = false
+
+[dependencies]
+slint = { version = "1.19.1", default-features = false, features = [
+    "std",
+    "compat-1-18",
+    "accessibility",
+    "backend-winit",
+    "renderer-software",
+    "software-renderer-systemfonts",
+] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+
+[build-dependencies]
+slint-build = "1.19.1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "abort"
+strip = true

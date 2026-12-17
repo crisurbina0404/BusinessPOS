@@ -1,0 +1,22 @@
+# Build
+/target/
+**/*.rs.bk
+*.pdb
+*.log
+
+# Installer output
+/installer/dist/
+*.exe
+
+# Local data
+*.db
+*.db-shm
+*.db-wal
+
+# Local AI/dev tooling
+/.opencode/
+/.taste-skill/
+/.impeccable/
+
+# Validation captures (curated screenshots live in docs/screenshots/)
+/shots/
